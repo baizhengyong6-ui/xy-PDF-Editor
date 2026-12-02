@@ -43,6 +43,7 @@ from xy_pdf.core.session import PdfSession
 from xy_pdf.core.stamp import preview_strip_png, qifeng_preview_rect
 from xy_pdf.ui.canvas import PageCanvas, _qpixmap
 from xy_pdf.ui.dialogs import MergeDialog, SplitDialog, TextBoxDialog
+from xy_pdf.ui.theme import rotate_icon
 
 SEAL_MM = 42.0
 
@@ -104,8 +105,12 @@ class MainWindow(QMainWindow):
         self.act_fit = QAction("适应宽度", self)
         self.act_fit.triggered.connect(self.fit_width)
         self.act_rotate = QAction("顺时针旋转", self)
+        self.act_rotate.setIcon(rotate_icon(clockwise=True))
+        self.act_rotate.setToolTip("顺时针旋转")
         self.act_rotate.triggered.connect(lambda: self._rotate(90))
         self.act_rotate_ccw = QAction("逆时针旋转", self)
+        self.act_rotate_ccw.setIcon(rotate_icon(clockwise=False))
+        self.act_rotate_ccw.setToolTip("逆时针旋转")
         self.act_rotate_ccw.triggered.connect(lambda: self._rotate(-90))
         self.act_delete_page = QAction("删除本页", self)
         self.act_delete_page.triggered.connect(self.delete_current_page)
@@ -119,7 +124,7 @@ class MainWindow(QMainWindow):
     def _build_toolbar(self) -> None:
         bar = QToolBar("工具")
         bar.setMovable(False)
-        bar.setIconSize(QSize(16, 16))
+        bar.setIconSize(QSize(18, 18))
         self.addToolBar(bar)
         for action in (
             self.act_open,
@@ -134,15 +139,17 @@ class MainWindow(QMainWindow):
         for action in (self.act_prev, self.act_next, self.act_zoom_out, self.act_zoom_in, self.act_fit):
             bar.addAction(action)
         bar.addSeparator()
-        for action in (self.act_rotate, self.act_rotate_ccw, self.act_delete_page, self.act_up, self.act_down):
+        for action in (self.act_rotate, self.act_rotate_ccw):
             bar.addAction(action)
-        self.addToolBarBreak(Qt.ToolBarArea.TopToolBarArea)
-        mode_bar = QToolBar("编辑模式")
-        mode_bar.setMovable(False)
-        self.addToolBar(mode_bar)
-        mode_label = QLabel("  编辑模式")
-        mode_label.setStyleSheet("color: #f6f1e7; background: transparent; padding-right: 8px;")
-        mode_bar.addWidget(mode_label)
+            button = bar.widgetForAction(action)
+            if button is not None:
+                button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        for action in (self.act_delete_page, self.act_up, self.act_down):
+            bar.addAction(action)
+        bar.addSeparator()
+        mode_label = QLabel("编辑模式")
+        mode_label.setStyleSheet("color: #f6f1e7; background: transparent; padding: 0 2px;")
+        bar.addWidget(mode_label)
         self.mode_group = QActionGroup(self)
         self.mode_group.setExclusive(True)
         self.mode_actions = {}
@@ -151,7 +158,7 @@ class MainWindow(QMainWindow):
             action.setCheckable(True)
             action.setData(key)
             self.mode_group.addAction(action)
-            mode_bar.addAction(action)
+            bar.addAction(action)
             self.mode_actions[key] = action
         self.mode_actions["browse"].setChecked(True)
         self.mode_group.triggered.connect(self._on_mode_action)

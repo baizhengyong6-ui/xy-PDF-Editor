@@ -1,9 +1,10 @@
 """界面样式。偏图纸纸色和墨蓝色，方便长时间看图。"""
 
+import math
 import sys
 
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap, QPolygonF
 from PySide6.QtWidgets import QApplication
 
 
@@ -29,14 +30,15 @@ QMainWindow, QDialog, QWidget {
 QToolBar {
     background: #1e3344;
     border: none;
-    spacing: 4px;
-    padding: 4px 8px;
+    spacing: 0px;
+    padding: 2px 4px;
 }
 QToolBar QToolButton {
     color: #f6f1e7;
     background: transparent;
-    padding: 6px 10px;
-    border-radius: 4px;
+    padding: 3px 4px;
+    margin: 0;
+    border-radius: 3px;
 }
 QToolBar QToolButton:hover {
     background: #2d4c63;
@@ -47,7 +49,7 @@ QToolBar QToolButton:checked {
 QToolBar::separator {
     background: #3d5c74;
     width: 1px;
-    margin: 6px 8px;
+    margin: 4px 3px;
 }
 QStatusBar {
     background: #1e3344;
@@ -141,6 +143,49 @@ def apply_theme(app: QApplication) -> None:
     app.setFont(font)
     app.setStyleSheet(STYLESHEET)
     app.setWindowIcon(make_app_icon())
+
+
+def rotate_icon(clockwise: bool) -> QIcon:
+    """顶部带箭头的环形箭头。顺时针箭头朝右，逆时针箭头朝左。"""
+    size = 20
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    color = QColor("#f6f1e7")
+    pen = QPen(color, 1.7, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin)
+    painter.setPen(pen)
+    center = size / 2
+    radius = 6.2
+    # 90° 在 12 点方向。箭头停在顶点附近，环几乎绕一圈。
+    end_deg = 78 if clockwise else 102
+    span = -300 if clockwise else 300
+    start = end_deg - span
+    painter.drawArc(
+        QRectF(center - radius, center - radius, radius * 2, radius * 2),
+        int(start * 16),
+        int(span * 16),
+    )
+    end = math.radians(end_deg)
+    end_x = center + radius * math.cos(end)
+    end_y = center - radius * math.sin(end)
+    # 12 点附近：顺时针继续向右，逆时针继续向左。
+    direction_x = 1.0 if clockwise else -1.0
+    direction_y = 0.15
+    side_x, side_y = -direction_y, direction_x
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(color)
+    painter.drawPolygon(
+        QPolygonF(
+            [
+                QPointF(end_x + direction_x * 4.6, end_y + direction_y * 4.6),
+                QPointF(end_x - direction_x * 0.6 + side_x * 2.7, end_y - direction_y * 0.6 + side_y * 2.7),
+                QPointF(end_x - direction_x * 0.6 - side_x * 2.7, end_y - direction_y * 0.6 - side_y * 2.7),
+            ]
+        )
+    )
+    painter.end()
+    return QIcon(pixmap)
 
 
 def make_app_icon() -> QIcon:
